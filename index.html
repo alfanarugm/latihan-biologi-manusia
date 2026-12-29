@@ -12,7 +12,7 @@
 /* submitUrl : tempel URL Web App Google Apps Script (diakhiri /exec) */
 /* waNumber  : nomor WhatsApp tujuan, contoh "6281234567890" */
 window.CONFIG = {
-  submitUrl: "https://script.google.com/macros/s/AKfycbwk5WLZTzbrEFh5W_OOeUuOJRU1loot1ZdNhjhNpsNo48qgXBrxmi9CBQUPIM_qp3PH/exec",
+  submitUrl: "https://script.google.com/macros/s/AKfycbxLH3bSwUvueZdfYFn4Q-bDJhOrRHnsKHHxmb-fllXB7zaooF-UsU0COQhgb315Mt3WfQ/exec",
   waNumber: "6285155155269"
 };
 </script>
@@ -569,7 +569,7 @@ function jsonpSend(payload) {
       try { delete window[cb]; } catch { window[cb] = undefined; }
       s.remove(); fn(val);
     };
-    const to = setTimeout(() => finish(reject, new Error("timeout")), 9000);
+    const to = setTimeout(() => finish(reject, new Error("timeout")), 25000);
     window[cb] = d => finish(resolve, d || { ok: true });
     s.onerror = () => finish(reject, new Error("network"));
     base.searchParams.set("callback", cb);

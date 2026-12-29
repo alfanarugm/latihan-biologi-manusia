@@ -7,6 +7,6 @@ Latihan soal interaktif Biologi Manusia: 90 soal pilihan ganda, 57 gambar, pemba
 ## Catatan
 
 - Seluruh aplikasi ada di `index.html` (satu file, tanpa server).
-- Identitas (Nama, Kelas) diminta saat pertama membuka halaman.
+- Identitas (Nama, Email) diminta saat pertama membuka halaman.
 - Laporan hasil latihan dikirim ke Google Sheet dosen; tersedia juga tombol kirim laporan via WhatsApp di layar hasil.
 - Progres belajar siswa tersimpan di browser masing-masing.

@@ -386,11 +386,11 @@ dialog{color:var(--ink)}
   <form id="idform" novalidate>
     <div class="idmark js-logo" aria-hidden="true"></div>
     <h2 id="idtitle">Sebelum mulai</h2>
-    <p class="mut" id="idlead">Isi nama supaya hasil latihanmu tercatat untuk dosen.</p>
+    <p class="mut" id="idlead">Isi nama dan email supaya hasil latihanmu tercatat untuk dosen.</p>
     <label class="field"><span>Nama lengkap</span><input id="idname" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="Contoh: Alfan Nugraha"></label>
-    <label class="field"><span>Kelas / Prodi <em>(opsional)</em></span><input id="idcls" name="cls" type="text" autocomplete="organization" maxlength="60" placeholder="Contoh: Biomedik 2026"></label>
+    <label class="field"><span>Email</span><input id="idemail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="100" placeholder="Contoh: nama@email.com"></label>
     <p class="fielderr" id="iderr" role="alert" hidden></p>
-    <p class="fine">Nama, kelas, dan hasil latihan dikirim ke dosen sebagai laporan. Kemajuan belajar tersimpan di browser perangkat ini.</p>
+    <p class="fine">Nama, email, dan hasil latihan dikirim ke dosen sebagai laporan. Kemajuan belajar tersimpan di browser perangkat ini.</p>
     <div class="modes">
       <button type="submit" class="btn primary" id="idsave">Mulai belajar</button>
       <button type="button" class="btn ghost" id="idcancel" hidden>Batal</button>
@@ -498,8 +498,16 @@ if (!S) {
 S.h = S.h || {}; S.m = S.m || {}; S.log = S.log || [];
 const save = () => writeLS(KEY, S);
 
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim());
 let profile = readLS(PROFILE_KEY, null);
-if (!profile || typeof profile.name !== "string" || !profile.name.trim()) profile = null;
+let prefill = { name: "", email: "" };
+if (profile && typeof profile.name === "string" && profile.name.trim()) prefill.name = profile.name.trim();
+if (profile && typeof profile.email === "string" && emailOk(profile.email) && prefill.name) {
+  profile = { name: prefill.name, email: profile.email.trim().toLowerCase() };
+  prefill = { name: profile.name, email: profile.email };
+} else {
+  profile = null; /* profil lama tanpa email diminta melengkapi email dulu */
+}
 
 const ori = q => typeof q.n === "number";
 const qname = q => ori(q) ? "Soal UAS nomor " + q.n : "Soal variasi " + q.n.slice(1);
@@ -609,7 +617,7 @@ function logAccess() {
   try { sent = sessionStorage.getItem(ACCESS_FLAG) === "1"; } catch {}
   if (sent) return;
   try { sessionStorage.setItem(ACCESS_FLAG, "1"); } catch {}
-  sendEvent({ event: "akses", name: profile.name, cls: profile.cls || "", info: navigator.platform || "" });
+  sendEvent({ event: "akses", name: profile.name, email: profile.email, cls: profile.email, info: navigator.platform || "" });
 }
 
 /* ---------- Identitas ---------- */
@@ -619,43 +627,53 @@ function renderProfile() {
   const words = profile.name.trim().split(/\s+/);
   const initials = words.slice(0, 2).map(w => w[0]).join("").toUpperCase();
   p.innerHTML = `<span class="avatar" aria-hidden="true">${esc(initials)}</span><span class="pname">${esc(words[0])}</span>`;
-  p.setAttribute("aria-label", `Identitas: ${profile.name}${profile.cls ? ", " + profile.cls : ""}. Ketuk untuk mengubah.`);
+  p.setAttribute("aria-label", `Identitas: ${profile.name}, ${profile.email}. Ketuk untuk mengubah.`);
   p.title = "Ubah identitas";
 }
 function openIdentity(force) {
   const dlg = $("#iddlg");
   $("#idtitle").textContent = force ? "Sebelum mulai" : "Ubah identitas";
-  $("#idlead").textContent = force ? "Isi nama supaya hasil latihanmu tercatat untuk dosen." : "Perbarui nama atau kelas yang tercatat.";
+  $("#idlead").textContent = force ? "Isi nama dan email supaya hasil latihanmu tercatat untuk dosen." : "Perbarui nama atau email yang tercatat.";
   $("#idsave").textContent = force ? "Mulai belajar" : "Simpan";
   $("#idcancel").hidden = !!force;
-  $("#idname").value = profile ? profile.name : "";
-  $("#idcls").value = profile ? (profile.cls || "") : "";
+  $("#idname").value = profile ? profile.name : prefill.name;
+  $("#idemail").value = profile ? profile.email : prefill.email;
   $("#iderr").hidden = true;
   if (!dlg.open) dlg.showModal();
-  if (force) setTimeout(() => { try { $("#idname").focus(); } catch {} }, 30);
+  if (force) setTimeout(() => { try { (prefill.name && !profile ? $("#idemail") : $("#idname")).focus(); } catch {} }, 30);
 }
 $("#idform").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("#idname").value.trim().replace(/\s+/g, " ");
-  const cls = $("#idcls").value.trim().replace(/\s+/g, " ");
+  const email = $("#idemail").value.trim().toLowerCase();
+  const err = msg => { $("#iderr").textContent = msg; $("#iderr").hidden = false; };
   if (name.length < 2) {
-    $("#iderr").textContent = "Nama wajib diisi (minimal 2 huruf).";
-    $("#iderr").hidden = false;
+    err("Nama wajib diisi (minimal 2 huruf).");
     $("#idname").focus();
     return;
   }
+  if (!email) {
+    err("Email wajib diisi.");
+    $("#idemail").focus();
+    return;
+  }
+  if (!emailOk(email)) {
+    err("Format email belum benar. Contoh: nama@email.com.");
+    $("#idemail").focus();
+    return;
+  }
   const isNew = !profile;
-  const changed = isNew || profile.name !== name || (profile.cls || "") !== cls;
-  profile = { name, cls };
+  const changed = isNew || profile.name !== name || profile.email !== email;
+  profile = { name, email };
   writeLS(PROFILE_KEY, profile);
   $("#iddlg").close();
   renderProfile();
   if (isNew) {
     try { sessionStorage.setItem(ACCESS_FLAG, "1"); } catch {}
-    sendEvent({ event: "akses", name, cls, info: "daftar baru" });
+    sendEvent({ event: "akses", name, email, cls: email, info: "daftar baru" });
     menu();
   } else if (changed) {
-    sendEvent({ event: "identitas", name, cls, info: "perubahan identitas" });
+    sendEvent({ event: "identitas", name, email, cls: email, info: "perubahan identitas" });
     menu();
   }
 });
@@ -920,7 +938,8 @@ function finish(check) {
     sum.payload = {
       event: "selesai",
       name: profile ? profile.name : "",
-      cls: profile ? (profile.cls || "") : "",
+      email: profile ? profile.email : "",
+      cls: profile ? profile.email : "",
       mode: sum.mode, topic: sum.topic,
       benar: sum.ok, total: sum.total, nilai: sum.pct, durasi: sum.dur,
       detail: d.map(q => q.n + ":" + (R.a[q.n] === undefined ? "-" : "ABCDE"[R.a[q.n]])).join(" "),
@@ -981,7 +1000,7 @@ function renderReport(sum, state) {
   if (CONFIG.submitUrl) {
     html += `<div class="rep-row">`;
     if (state === "sending") html += `<span class="rep-ico spin">${I.refresh}</span><div><b>Mengirim laporan ke dosen</b><small>Nama dan nilaimu sedang dicatat.</small></div>`;
-    else if (state === "ok") html += `<span class="rep-ico good">${I.check}</span><div><b>Laporan terkirim</b><small>Nama, kelas, dan nilaimu sudah tercatat untuk dosen.</small></div>`;
+    else if (state === "ok") html += `<span class="rep-ico good">${I.check}</span><div><b>Laporan terkirim</b><small>Nama, email, dan nilaimu sudah tercatat untuk dosen.</small></div>`;
     else if (state === "err") html += `<span class="rep-ico bad">${I.alert}</span><div><b>Laporan belum terkirim</b><small>Periksa koneksi internet, lalu coba kirim ulang.</small></div><button type="button" class="btn ghost sm" id="retry">${I.refresh}Kirim ulang</button>`;
     else html += `<span class="rep-ico good">${I.check}</span><div><b>Hasil tersimpan</b><small>Hasil latihanmu tercatat di perangkat ini.</small></div>`;
     html += `</div>`;
@@ -991,7 +1010,7 @@ function renderReport(sum, state) {
     const lines = [
       "Laporan Latihan Biologi Manusia",
       `Nama: ${profile ? profile.name : "-"}`,
-      ...(profile && profile.cls ? [`Kelas: ${profile.cls}`] : []),
+      ...(profile && profile.email ? [`Email: ${profile.email}`] : []),
       `Mode: ${sum.mode}${sum.topic && sum.topic !== "Semua" ? " - " + sum.topic : ""}`,
       `Waktu: ${fmtFull(sum.at)}`,
       `Hasil: ${sum.ok}/${sum.total} benar (${sum.pct}%)`,

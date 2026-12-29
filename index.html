@@ -386,11 +386,11 @@ dialog{color:var(--ink)}
   <form id="idform" novalidate>
     <div class="idmark js-logo" aria-hidden="true"></div>
     <h2 id="idtitle">Sebelum mulai</h2>
-    <p class="mut" id="idlead">Isi nama dan email supaya hasil latihanmu tercatat untuk dosen.</p>
-    <label class="field"><span>Nama lengkap</span><input id="idname" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="Contoh: Alfan Nugraha"></label>
+    <p class="mut" id="idlead">Isi nama dan email untuk mempermudah menyimpan progres kamu.</p>
+    <label class="field"><span>Nama lengkap</span><input id="idname" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="Contoh: Eduardo Ivakdalam"></label>
     <label class="field"><span>Email</span><input id="idemail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength="100" placeholder="Contoh: nama@email.com"></label>
     <p class="fielderr" id="iderr" role="alert" hidden></p>
-    <p class="fine">Nama, email, dan hasil latihan dikirim ke dosen sebagai laporan. Kemajuan belajar tersimpan di browser perangkat ini.</p>
+    <p class="fine">Kemajuan belajar tersimpan di browser ini.</p>
     <div class="modes">
       <button type="submit" class="btn primary" id="idsave">Mulai belajar</button>
       <button type="button" class="btn ghost" id="idcancel" hidden>Batal</button>
@@ -633,7 +633,7 @@ function renderProfile() {
 function openIdentity(force) {
   const dlg = $("#iddlg");
   $("#idtitle").textContent = force ? "Sebelum mulai" : "Ubah identitas";
-  $("#idlead").textContent = force ? "Isi nama dan email supaya hasil latihanmu tercatat untuk dosen." : "Perbarui nama atau email yang tercatat.";
+  $("#idlead").textContent = force ? "Isi nama dan email untuk mempermudah menyimpan progres kamu." : "Perbarui nama atau email yang tercatat.";
   $("#idsave").textContent = force ? "Mulai belajar" : "Simpan";
   $("#idcancel").hidden = !!force;
   $("#idname").value = profile ? profile.name : prefill.name;
